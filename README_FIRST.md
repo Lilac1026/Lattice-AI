@@ -1,4 +1,4 @@
-# LatticeAI
+<!-- # LatticeAI
 
 **AI-assisted inverse design of 3D lattice structures, with mechanical properties checked by a physics-based solver.**
 
@@ -217,4 +217,53 @@ See the source checkout's `CITATION.cff` and `LICENSE` files for the applicable 
 
 ---
 
-**LatticeAI — from target mechanical properties to candidate lattice designs, with physics-based verification.**
+**LatticeAI — from target mechanical properties to candidate lattice designs, with physics-based verification.** -->
+
+Lattice AI — Source-Included Windows Setup
+This repository contains the application source code inside the Lattice-AI/ directory. The Windows setup script uses that bundled source directly; it does not clone a separate application repository.
+What is included
+- FastAPI backend and application services
+- React + Vite frontend bundled in Lattice-AI/lattice-web/
+- Lattice-generation, ML inference, optimization and verification code
+- Model weights and data assets tracked with this repository's Git LFS configuration
+- Windows setup and launch scripts
+Prerequisites
+Install these before setup:
+1. Git for Windows: https://git-scm.com/download/win
+2. Git LFS: https://git-lfs.com/
+3. Python 3.11.x, including the Python Launcher (py): https://www.python.org/downloads/
+4. Node.js 20.19+ or 22.12+: https://nodejs.org/
+A working internet connection is required during first-time setup to retrieve this repository's Git LFS assets and install Python/Node dependencies.
+First-time setup
+Clone the repository with Git; do not use GitHub's Download ZIP option. The setup script uses the top-level Git checkout to retrieve this repository's own LFS objects.
+git clone https://github.com/Lilac1026/Lattice-AI.git
+cd Lattice-AI
+git lfs install
+git lfs pull
+Then double-click SETUP.bat.
+
+The setup script will:
+1. Check Git, Git LFS, Python 3.11 and Node.js.
+2. Fetch Git LFS objects from this repository's own remote.
+3. Verify that the backend, frontend, model and data files are present.
+4. Create the Python virtual environment and install the backend dependencies.
+5. Install the appropriate PyTorch build (CUDA 12.1 when a working NVIDIA GPU is detected; otherwise CPU-only PyTorch).
+6. Install frontend dependencies and build the React application.
+7. Run the environment checker and stop with an error if real model assets are missing or still Git LFS pointers.
+Run the application
+After setup completes, double-click START.bat.
+- Application: http://127.0.0.1:8000
+- FastAPI documentation: http://127.0.0.1:8000/docs
+- Health endpoint: http://127.0.0.1:8000/api/health
+The server runs in a separate console window. Keep that window open while using the application. Press Ctrl+C in the server window to stop it.
+Real-model mode and limitations
+The setup configures VITE_USE_MOCK=false, and the start script forces MOCK=false. The setup also checks required model files rather than silently treating Git LFS pointer text files as model weights. A successful environment check confirms that the required files are present; it does not by itself prove every model prediction or solver result is scientifically validated.
+
+The default setup sets VITE_ENABLE_IMPLANT=false. The implant UI therefore remains disabled in this setup configuration. CPU-only execution is supported, but inference can be slower than on a compatible NVIDIA GPU.
+Source attribution and license
+The application source includes its own Lattice-AI/LICENSE file and citation materials. Preserve the relevant copyright notices, license text and upstream acknowledgements when modifying or redistributing source files. Removing a setup-time repository clone removes that runtime/setup dependency; it does not remove source attribution or license obligations.
+Troubleshooting
+- Git LFS pointer or missing model warning: From the top-level repository directory, run git lfs install followed by git lfs pull, then rerun SETUP.bat.
+- Python version error: Install Python 3.11.x and ensure the py launcher is available.
+- Node version error: Install Node.js 20.19+ or 22.12+.
+- Port 8000 already in use: Stop the other process using port 8000 before launching the app.
