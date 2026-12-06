@@ -1,0 +1,8 @@
+LatticeAI_Repo2_Only_Setup
+
+SETUP.bat / setup.ps1  - one-time setup; downloads ONLY Repo 2 and its LFS assets
+START.bat / start.ps1  - starts the integrated FastAPI + bundled frontend application
+README_FIRST.md        - prerequisites and local run guide
+
+Repo 2 already includes its own lattice-web frontend. Repo 1 and Repo 3 are not downloaded or required by this package.
+This is a bootstrap ZIP; source code and model assets are fetched from GitHub during setup.

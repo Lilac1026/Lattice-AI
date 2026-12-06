@@ -1,0 +1,34 @@
+__pycache__/
+*.pyc
+data/
+strength-labels/labels*.csv
+*.csv.gz
+search_results.json
+result_fixed.json
+sample_*.json
+p1.pt
+p2.pt
+r1.pt
+r3.pt
+predictor.pt
+metrics_test.csv
+r1_metrics.csv
+r3_metrics.csv
+runs/
+.pytest_cache/
+
+# real search output used by the mock server (copied from sample_*.json) stays tracked
+!mock/*.json
+
+# review artefacts (screenshots are kept, big files and scratch runs are not)
+docs/review/*.stl
+docs/review/*.log
+.playwright-mcp/
+runs_review/
+
+# local settings (copy .env.example to .env)
+.env
+mock/implant/*.stl
+mock/implant/*.shells.json
+
+.venv/
