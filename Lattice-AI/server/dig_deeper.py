@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 import core
 from server import units
 from server.finalize import finalize_candidates, rounds_info, sanitize
-from server.jobs import dedupe_designs, rank_candidates, runner
+from server.jobs import QueueFull, dedupe_designs, rank_candidates, runner
 from server.schemas import DesignRequest
 from server.store import (
     create_job,
@@ -325,6 +325,9 @@ async def post_dig_deeper(job_id: str, payload: DigDeeperRequest) -> DigDeeperRe
 
     try:
         runner.submit(new_job_id, task)
+    except QueueFull as e:
+        update_job_status(new_job_id, status="failed", message=str(e))
+        raise HTTPException(status_code=429, detail=str(e), headers={"Retry-After": "60"})
     except Exception as e:
         update_job_status(new_job_id, status="failed", message=str(e))
         raise

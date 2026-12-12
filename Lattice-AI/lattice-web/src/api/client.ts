@@ -32,12 +32,14 @@ function loadMockAdapter(): Promise<MockAdapter> {
   return mockAdapterPromise
 }
 
-// The implant demo always runs on the stored implant data, even when the rest of the app talks to the real backend.
+// The implant demo only uses stored mock data when USE_MOCK or VITE_IMPLANT_MOCK=true is set.
+const IMPLANT_MOCK = import.meta.env.VITE_IMPLANT_MOCK === 'true'
 const IMPLANT_DESIGN_IDS = new Set<string>(ENABLE_IMPLANT ? replay.allCandidates().map((c) => c.id) : [])
 
 function isImplantDemoRequest(config: InternalAxiosRequestConfig): boolean {
-  if (!ENABLE_IMPLANT) return false
+  if (!ENABLE_IMPLANT || !IMPLANT_MOCK) return false
   const url = (config.url ?? '').split('?')[0]
+  if (/^\/api\/implants\/studio(\/|$)/.test(url)) return false
   if (/^\/api\/implants(\/|$)/.test(url)) return true
   if (url === `/api/jobs/${MOCK_ASSEMBLE_JOB_ID}`) return true
   const design = url.match(/^\/api\/designs\/([^/]+)$/)

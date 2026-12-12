@@ -153,3 +153,49 @@ def test_dig_deeper_parent_child_lineage():
     assert child_job["rounds"][1]["improved"] is True
     assert child_job["rounds"][1]["improvement_delta_pct"] == 4.6
     assert child_job["rounds"][1]["best_error_pct"] == 7.8
+
+
+@pytest.mark.asyncio
+async def test_dig_deeper_queue_full_returns_429(monkeypatch):
+    """Verify post_dig_deeper returns HTTP 429 with Retry-After: 60 when queue is full."""
+    from fastapi import HTTPException
+    from server import dig_deeper
+    from server.jobs import QueueFull
+
+    parent_id = "j_test_qfull_parent"
+    create_job(job_id=parent_id, status="done", stage="rank", progress=1.0, message="Done")
+    save_request(parent_id, {
+        "material": "ti64",
+        "part": {"size_mm": [40, 40, 40], "cell_mm": 10},
+        "target": {"stiffness_gpa": {"x": 4.0, "y": 4.0, "z": 6.0}, "strength_mpa": {"x": 20, "y": 20, "z": None}, "max_mass_g": 60},
+        "modes": {"stiffness": "about", "strength": "at_least", "weight": "at_most"},
+        "tolerance_pct": 10,
+        "n_results": 5,
+    })
+
+    def raise_queue_full(*args, **kwargs):
+        raise QueueFull("10 jobs are already waiting; try again in a few minutes")
+
+    monkeypatch.setattr(dig_deeper.runner, "submit", raise_queue_full)
+
+    with pytest.raises(HTTPException) as exc_info:
+        await dig_deeper.post_dig_deeper(parent_id, DigDeeperRequest(n_candidates=100, n_rounds=1))
+
+    assert exc_info.value.status_code == 429
+    assert exc_info.value.headers == {"Retry-After": "60"}
+
+
+def test_cors_and_workers_config(monkeypatch):
+    """Verify CORS avoids wildcard+credentials and WORKERS defaults safely <= 2."""
+    from server.app import app
+    from core import solver_pool
+
+    cors_mw = next(m for m in app.user_middleware if m.cls.__name__ == "CORSMiddleware")
+    assert cors_mw.kwargs["allow_credentials"] is False
+    assert "*" not in cors_mw.kwargs["allow_origins"]
+    assert "http://127.0.0.1:8000" in cors_mw.kwargs["allow_origins"]
+
+    monkeypatch.delenv("WORKERS", raising=False)
+    n, _ = solver_pool.pick_workers()
+    assert 1 <= n <= 2
+

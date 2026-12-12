@@ -130,31 +130,20 @@ Invoke-Checked $PythonExe @('-m', 'pip', 'install', 'numpy<2') $Project
 
 Write-Host "`n[7/7] Building the bundled frontend and validating real ML assets..." -ForegroundColor Cyan
 $FrontendEnv = Join-Path $FrontendTarget '.env'
-@'
+if (-not (Test-Path $FrontendEnv -PathType Leaf)) {
+    @'
 VITE_API_URL=http://127.0.0.1:8000
 VITE_USE_MOCK=false
 VITE_ENABLE_IMPLANT=false
 '@ | Set-Content -Path $FrontendEnv -Encoding ASCII
+}
 Invoke-Checked 'npm' @('ci') $FrontendTarget
 Invoke-Checked 'npm' @('run', 'build') $FrontendTarget
 
-$Runner = @'
-from pathlib import Path
-from fastapi.staticfiles import StaticFiles
-from server.app import app
-
-ROOT = Path(__file__).resolve().parent
-FRONTEND_DIST = ROOT / "lattice-web" / "dist"
-if not FRONTEND_DIST.is_dir():
-    raise RuntimeError(
-        f"Frontend build not found at {FRONTEND_DIST}. Run SETUP.bat again."
-    )
-
-# Keep the original backend API routes. Mount the built React frontend last,
-# so the browser UI and API are served by this same FastAPI process.
-app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="frontend")
-'@
-Set-Content -Path (Join-Path $Project 'run_fullstack.py') -Value $Runner -Encoding UTF8
+$RunnerPath = Join-Path $Project 'run_fullstack.py'
+if (-not (Test-Path $RunnerPath -PathType Leaf)) {
+    Stop-WithMessage "The fullstack runner '$RunnerPath' is missing. Restore run_fullstack.py and rerun SETUP.bat."
+}
 
 $CheckScript = Join-Path $Project 'scripts\check_env.py'
 Push-Location $Project

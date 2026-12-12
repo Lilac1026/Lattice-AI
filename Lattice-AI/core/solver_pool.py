@@ -18,19 +18,21 @@ BUSY_LIMIT = 50.0     # a core counts as free when it is less than this % busy
 
 
 def pick_workers() -> tuple[int, str]:
-    """Return (number of workers, one-line explanation)."""
+    """Return (number of workers, one-line explanation). Defaults safely to <= 2 on constrained hosts."""
     total = os.cpu_count() or 1
     env = os.environ.get("WORKERS")
     if env and env.isdigit() and int(env) > 0:
         return min(int(env), 61), f"WORKERS={env} from the environment"
+    default_cap = 2
     try:
         import psutil
         load = psutil.cpu_percent(interval=1.0, percpu=True)
         free = sum(1 for p in load if p < BUSY_LIMIT)
-        n = max(1, free - 1)                           # leave one core for the API and the GPU feeding thread
-        return min(n, 61), f"{total} logical cores, {free} free (under {BUSY_LIMIT:.0f}% busy)"
-    except Exception:                                   # psutil missing: use everything
-        return min(total, 61), f"{total} logical cores (psutil not installed, cannot measure load)"
+        n = min(default_cap, max(1, free - 1))            # cap at 2 by default for constrained hosting
+        return n, f"{total} logical cores, {free} free (capped at {default_cap} default; set WORKERS to override)"
+    except Exception:                                   # psutil missing: use safe default cap
+        n = min(default_cap, total)
+        return n, f"{total} logical cores (capped at {default_cap} default; set WORKERS to override)"
 
 
 def _init_worker() -> None:
